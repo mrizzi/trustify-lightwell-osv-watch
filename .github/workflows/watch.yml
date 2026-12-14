@@ -1,0 +1,36 @@
+name: watch-lightwell-osv
+
+on:
+  schedule:
+    # Hourly; minute chosen to avoid the top-of-hour rush.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check lightwell-osv advisories
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commit state.json back to this repo
+      issues: write # open an issue on failure
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
+
+      - name: Checkout lightwell-osv
+        uses: actions/checkout@v4
+        with:
+          repository: project-lightwell/lightwell-osv
+          path: osv
+          fetch-depth: 0
+
+      - name: Run check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/watch.sh osv
