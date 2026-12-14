@@ -12,7 +12,6 @@ Because this repo has no way to be triggered by pushes to `lightwell-osv` (that 
 
 Notes:
 
-- `trustify_tools/check_backport_base_version.py` is a copy of the check written for `lightwell-osv`; keep it in sync if the script changes there.
 - The baseline run (no `state.json` yet) checks all advisories, records HEAD, and opens an issue only if the check fails.
 - Manual run: `gh workflow run watch-lightwell-osv --repo mrizzi/trustify-lightwell-osv-watch`
 - Local dry run against a clone: `DRY_RUN=1 bash scripts/watch.sh /path/to/lightwell-osv`
