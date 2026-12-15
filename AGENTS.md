@@ -13,6 +13,8 @@ See [README.md](README.md) for the end-to-end run flow.
 ## Layout
 
 - `.github/workflows/watch.yml` — hourly cron (`17 * * * *`) plus manual dispatch. Top-level `permissions: {}`; the job gets exactly `contents: write` (commit `state.json` back) and `issues: write` (open issues). `concurrency: watch` with `cancel-in-progress: false`.
+- `.github/workflows/pr.yml` — PR verification, read-only, never uses `pull_request_target`. Two jobs: fixture tests for the checker, and a `DRY_RUN=1` smoke of `scripts/watch.sh` against a fresh clone of the target repo (throwaway `STATE_FILE` forces the baseline full-check path). PR CI verifies changes; the hourly poll remains the only detection signal.
+- `tests/test_backport_base_version.py` — stdlib-only fixture tests for the checker (exit codes 0/1/2 and output lines).
 - `scripts/watch.sh` — the runner. Compares the target repo's `main` HEAD against the last-seen SHA in `state.json`; on change it runs the check(s), advances `state.json`, commits and pushes it (even if the check failed), then opens or comments on an issue if anything failed.
 - `trustify_tools/check_backport_base_version.py` — the first check. Stdlib-only Python.
 - `state.json` — `last_seen_sha` + `checked_at`. Bot-managed; do not hand-edit.
@@ -48,7 +50,7 @@ DRY_RUN=1 bash scripts/watch.sh /tmp/lightwell-osv
 
 `changed-advisories.txt` and `check-output.txt` are written to the repo root and are gitignored — do not commit them.
 
-There is no separate test suite; CI is the hourly workflow itself. Validate check changes by exercising the checker against real advisory data, plus a synthetic bad advisory (a scratch copy with a mismatched `backport_base_version`) when changing the failure path. Clean up synthetic files afterward.
+There is no heavyweight test suite. `tests/test_backport_base_version.py` covers the checker (run it directly, or via the `pr.yml` CI on every PR). The hourly workflow is the detection path, not the test path. Validate check changes by exercising the checker against real advisory data, plus a synthetic bad advisory (a scratch copy with a mismatched `backport_base_version`) when changing the failure path. Clean up synthetic files afterward.
 
 ## Adding a new check
 
