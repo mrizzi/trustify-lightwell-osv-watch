@@ -1,0 +1,49 @@
+name: pr
+
+on:
+  pull_request:
+
+# Every job declares its own minimal permissions; none get write access.
+permissions: {}
+
+jobs:
+  checker-tests:
+    name: Checker tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v5
+
+      - name: Run checker tests
+        run: python3 tests/test_backport_base_version.py
+
+  watch-smoke:
+    name: watch.sh smoke (DRY_RUN, live data)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v5
+
+      - name: Checkout lightwell-osv
+        uses: actions/checkout@v5
+        with:
+          repository: project-lightwell/lightwell-osv
+          path: osv
+
+      # DRY_RUN=1 keeps every outward-facing side effect off (no state.json
+      # commit/push, no label, no issue create/comment) while preserving the
+      # checker's exit code. STATE_FILE is pointed at a throwaway path so the
+      # runner takes the baseline (full-check) path and always exercises
+      # clone -> check -> exit-code, against live data, regardless of where
+      # state.json is at.
+      # Note: this runs against upstream's current main, so a red result can
+      # mean "upstream has a failing advisory", not "this PR broke something".
+      - name: Run watch.sh against live data (dry run)
+        env:
+          DRY_RUN: "1"
+          STATE_FILE: ${{ runner.temp }}/smoke-state.json
+        run: bash scripts/watch.sh osv
